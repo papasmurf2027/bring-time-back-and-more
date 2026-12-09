@@ -2725,6 +2725,13 @@ app.get('/api/dashboard', async (req, res) => {
   const _joined = await query('SELECT name, role, created_at FROM users ORDER BY created_at DESC');
   const _weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   const whoJoined = { total: _joined.length, last7Days: _joined.filter(u => String(u.created_at) >= _weekAgo).length, people: _joined.slice(0, 200).map(u => ({ name: u.name, role: u.role || 'buyer', joinedAt: u.created_at })) };
+  // Kevin 2026-12-08: count joins since the ad went out, plus waitlist-only sign-ups (counts only, no emails).
+  const _adDay = '2026-12-08T05:00:00.000Z';
+  const _wl = await query('SELECT founding, created_at FROM waitlist ORDER BY created_at DESC');
+  whoJoined.sinceAd = _joined.filter(u => String(u.created_at) >= _adDay).length;
+  whoJoined.waitlistTotal = _wl.length;
+  whoJoined.waitlistSinceAd = _wl.filter(w => String(w.created_at) >= _adDay).length;
+  whoJoined.waitlistFounding = _wl.filter(w => Number(w.founding) === 1).length;
   const ytd = { year: ytdYear, fees: Math.round(ytdFees * 100) / 100, siteSales: Math.round(ytdSiteSales * 100) / 100, salesCount: ytdSalesCount, taxSetAside: Math.round(ytdFees * (settings.tax_percent / 100) * 100) / 100 };  const allTime = { fees: Math.round(fees * 100) / 100, siteSales: Math.round(allTimeSiteSales * 100) / 100, salesCount: allTimeSalesCount };  res.json({ totalFeesEarned: Math.round(fees * 100) / 100, taxPercent: settings.tax_percent, taxSetAside: Math.round(tax * 100) / 100, availableToUse: Math.round((fees - tax) * 100) / 100, unpaidWins: unpaid, refundsPending: refunds, escrowHeld: held, safeDraw, incorrectClaimStrikes, badListingStrikes, stuckSales, neverArrivedRefunds, ownerInbox, whoJoined, ytd, allTime, ytdFees: ytd.fees, ytdSiteSales: ytd.siteSales, ytdSalesCount: ytd.salesCount, ytdTaxSetAside: ytd.taxSetAside, allTimeFees: allTime.fees, allTimeSiteSales: allTime.siteSales, allTimeSalesCount: allTime.salesCount });
 });
 app.post('/api/settings/tax', async (req, res) => {
